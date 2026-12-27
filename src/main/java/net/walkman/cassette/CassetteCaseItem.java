@@ -1,5 +1,6 @@
 package net.walkman.cassette;
 
+import net.walkman.music.TapeData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -26,7 +27,7 @@ public class CassetteCaseItem extends Item {
                 if (stack.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA)) {
                     net.minecraft.nbt.CompoundTag tag = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag();
                     if (tag.contains("Inventory")) {
-                        handler.deserializeNBT(player.level().registryAccess(), tag.getCompound("Inventory"));
+                        TapeData.load(handler, player.level().registryAccess(), tag.getCompound("Inventory"));
                     }
                 }
 
@@ -45,7 +46,7 @@ public class CassetteCaseItem extends Item {
                     stack.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
                         net.minecraft.world.item.component.CustomData.EMPTY,
                         customData -> customData.update(tag -> {
-                            tag.put("Inventory", handler.serializeNBT(player.level().registryAccess()));
+                            tag.put("Inventory", TapeData.save(handler, player.level().registryAccess()));
                         }));
                     return true;
                 }

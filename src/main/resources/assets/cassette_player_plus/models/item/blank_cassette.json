@@ -1,11 +1,9 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "cassette_player_plus:item/blank_cassette"
-  },
+  "parent": "cassette_player_plus:item/tape_shell",
+  "textures": {"skin": "cassette_player_plus:item/blank_cassette", "particle": "#skin"},
   "overrides": [
     {
-      "predicate": { "cassette_player_plus:visual_set": 1.0 },
+      "predicate": {"cassette_player_plus:visual_set": 1},
       "model": "cassette_player_plus:item/retro_blank_cassette"
     }
   ]

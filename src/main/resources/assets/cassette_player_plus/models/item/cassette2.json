@@ -1,6 +1,4 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "cassette_player_plus:item/cassette2"
-  }
+  "parent": "cassette_player_plus:item/tape_shell",
+  "textures": {"skin": "cassette_player_plus:item/cassette2", "particle": "#skin"}
 }

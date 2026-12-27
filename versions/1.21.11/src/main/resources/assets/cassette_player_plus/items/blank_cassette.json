@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "cassette_player_plus:appearance",
+    "fallback": { "type": "minecraft:model", "model": "cassette_player_plus:item/blank_cassette" },
+    "entries": [
+      { "threshold": 4, "model": { "type": "minecraft:model", "model": "cassette_player_plus:item/retro_blank_cassette" } }
+    ]
+  }
+}

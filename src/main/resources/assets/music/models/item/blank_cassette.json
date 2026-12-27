@@ -1,6 +1,6 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "cassette_player_plus:item/blank_cassette",
   "textures": {
-    "layer0": "music:item/blank_cassette"
+    "skin": "music:item/blank_cassette"
   }
 }

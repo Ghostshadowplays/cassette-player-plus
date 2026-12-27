@@ -1,5 +1,6 @@
 package net.walkman.walkman;
 
+import net.walkman.music.TapeData;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -43,18 +44,18 @@ public class CassettePlayerMenu extends AbstractContainerMenu {
         loadFromStack();
 
         // Walkman slot
-        this.addSlot(new SlotItemHandler(itemHandler, 0, 80, 21));
+        this.addSlot(new SlotItemHandler(itemHandler, 0, 80, 48));
 
         // Player Inventory
         for (int i = 0; i < 3; ++i) {
             for (int j = 0; j < 9; ++j) {
-                this.addSlot(new Slot(playerInventory, j + i * 9 + 9, 8 + j * 18, 51 + i * 18));
+                this.addSlot(new Slot(playerInventory, j + i * 9 + 9, 8 + j * 18, 84 + i * 18));
             }
         }
 
         // Player Hotbar
         for (int k = 0; k < 9; ++k) {
-            this.addSlot(new Slot(playerInventory, k, 8 + k * 18, 109));
+            this.addSlot(new Slot(playerInventory, k, 8 + k * 18, 142));
         }
     }
 
@@ -96,7 +97,7 @@ public class CassettePlayerMenu extends AbstractContainerMenu {
         if (cassettePlayerStack.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA)) {
             var tag = cassettePlayerStack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag();
             if (tag.contains("Cassette")) {
-                itemHandler.deserializeNBT(playerInventory.player.level().registryAccess(), tag.getCompound("Cassette"));
+                TapeData.load(itemHandler, playerInventory.player.level().registryAccess(), tag.getCompound("Cassette"));
             }
             if (tag.contains("Volume")) {
                 this.volume = tag.getFloat("Volume");
@@ -118,7 +119,7 @@ public class CassettePlayerMenu extends AbstractContainerMenu {
         cassettePlayerStack.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
             net.minecraft.world.item.component.CustomData.EMPTY, 
             customData -> customData.update(tag -> {
-                tag.put("Cassette", itemHandler.serializeNBT(playerInventory.player.level().registryAccess()));
+                tag.put("Cassette", TapeData.save(itemHandler, playerInventory.player.level().registryAccess()));
                 tag.putFloat("Volume", this.volume);
                 tag.putBoolean("Repeat", this.repeat);
             }));

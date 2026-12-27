@@ -1,5 +1,6 @@
 package net.walkman.cassette;
 
+import net.walkman.music.TapeData;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -70,7 +71,7 @@ public class CassetteCaseMenu extends AbstractContainerMenu {
         if (cassetteCaseStack.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA)) {
             var tag = cassetteCaseStack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag();
             if (tag.contains("Inventory")) {
-                itemHandler.deserializeNBT(playerInventory.player.level().registryAccess(), tag.getCompound("Inventory"));
+                TapeData.load(itemHandler, playerInventory.player.level().registryAccess(), tag.getCompound("Inventory"));
             }
         }
     }
@@ -79,7 +80,7 @@ public class CassetteCaseMenu extends AbstractContainerMenu {
         cassetteCaseStack.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
             net.minecraft.world.item.component.CustomData.EMPTY, 
             customData -> customData.update(tag -> {
-                tag.put("Inventory", itemHandler.serializeNBT(playerInventory.player.level().registryAccess()));
+                tag.put("Inventory", TapeData.save(itemHandler, playerInventory.player.level().registryAccess()));
             }));
     }
 

@@ -78,12 +78,8 @@ public class CassetteItem extends Item {
                 hasTrack = true;
                 tooltip.add(Component.translatable("tooltip.walkman.mixtape").withStyle(ChatFormatting.GOLD));
                 if (tag.contains("Tracks")) {
-                    net.minecraft.nbt.ListTag tracks = tag.getList("Tracks", net.minecraft.nbt.Tag.TAG_COMPOUND);
-                    boolean isCompound = !tracks.isEmpty();
-                    if (!isCompound) {
-                        tracks = tag.getList("Tracks", net.minecraft.nbt.Tag.TAG_STRING);
-                    }
-                    
+                    var tracks = net.walkman.music.TapeData.tracks(tag);
+                    boolean isCompound = !tracks.isEmpty() && tracks.get(0) instanceof net.minecraft.nbt.CompoundTag;
                     for (int i = 0; i < tracks.size(); i++) {
                         ResourceLocation trackId = null;
                         if (isCompound) {
@@ -140,7 +136,7 @@ public class CassetteItem extends Item {
             }
         }
 
-        tooltip.add(Component.translatable("tooltip.walkman.controls_hint").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("tooltip.walkman.tape").withStyle(ChatFormatting.DARK_GRAY));
     }
 
     public static ResourceLocation getRecordableId(ItemStack stack) {
@@ -165,13 +161,6 @@ public class CassetteItem extends Item {
             !stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag().contains("TextureIndex")) {
             
             int index = new java.util.Random().nextInt(4); // 0 to 3
-
-            // If we are on the client and in RETRO mode, stop the randomization (default to 0)
-            if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
-                if (net.walkman.walkman.WalkmanConfig.getVisualSet() == net.walkman.walkman.WalkmanConfig.VisualSet.RETRO) {
-                    index = 0;
-                }
-            }
 
             final int finalIndex = index;
             stack.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,

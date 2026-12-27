@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["III", "RCR", "BQB"],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "R": { "item": "minecraft:redstone" },
+    "C": { "item": "minecraft:copper_ingot" },
+    "B": { "item": "cassette_player_plus:blank_cassette" },
+    "Q": { "item": "minecraft:comparator" }
+  },
+  "result": { "id": "cassette_player_plus:tape_duplicator", "count": 1 }
+}

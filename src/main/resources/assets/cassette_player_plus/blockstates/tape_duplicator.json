@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "cassette_player_plus:block/tape_duplicator" },
+    "facing=south": { "model": "cassette_player_plus:block/tape_duplicator", "y": 180 },
+    "facing=west": { "model": "cassette_player_plus:block/tape_duplicator", "y": 270 },
+    "facing=east": { "model": "cassette_player_plus:block/tape_duplicator", "y": 90 }
+  }
+}

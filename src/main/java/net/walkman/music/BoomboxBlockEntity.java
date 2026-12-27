@@ -2,35 +2,31 @@ package net.walkman.music;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.UUID;
+
 public class BoomboxBlockEntity extends BlockEntity {
     private ItemStack cassette = ItemStack.EMPTY;
     private boolean isPlaying = false;
     private int soundTimer = 0;
+    // Survives chunk reloads so a client can silence this play without muting the next one.
+    private UUID playbackId = UUID.randomUUID();
 
     public BoomboxBlockEntity(BlockPos pos, BlockState state) {
         super(Music.BOOMBOX_BE.get(), pos, state);
     }
 
     public static void tick(net.minecraft.world.level.Level level, BlockPos pos, BlockState state, BoomboxBlockEntity be) {
-        if (be.soundTimer > 0) {
-            be.soundTimer--;
-            if (be.soundTimer == 0) {
-                be.setPlaying(true);
-            }
-            be.setChanged();
-            if (level != null) {
-                level.sendBlockUpdated(pos, state, state, 3);
-            }
+        if (!level.isClientSide && be.soundTimer > 0 && --be.soundTimer == 0) {
+            be.setPlaying(true);
         }
 
-        if (be.isPlaying && level != null) {
+        if (be.isPlaying) {
             if (level.isClientSide) {
                 if (level.getGameTime() % 20 == 0) {
                     level.addParticle(net.minecraft.core.particles.ParticleTypes.NOTE, 
@@ -72,8 +68,9 @@ public class BoomboxBlockEntity extends BlockEntity {
     }
 
     public void startSoundTimer(int ticks) {
-        this.soundTimer = ticks;
-        this.setChanged();
+        soundTimer = cassette.isEmpty() ? 0 : Math.max(0, ticks);
+        if (soundTimer > 0) isPlaying = false;
+        sync();
     }
 
     public ItemStack getCassette() {
@@ -81,21 +78,33 @@ public class BoomboxBlockEntity extends BlockEntity {
     }
 
     public void setCassette(ItemStack cassette) {
-        this.cassette = cassette;
-        this.setChanged();
-        if (level != null) {
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        if (!ItemStack.isSameItemSameComponents(this.cassette, cassette) || cassette.isEmpty()) {
+            soundTimer = 0;
+            isPlaying = false;
         }
+        this.cassette = cassette;
+        sync();
     }
 
     public boolean isPlaying() {
         return isPlaying;
     }
 
+    public UUID getPlaybackId() {
+        return playbackId;
+    }
+
     public void setPlaying(boolean playing) {
+        soundTimer = 0;
+        playing = playing && !cassette.isEmpty();
+        if (playing && !isPlaying) playbackId = UUID.randomUUID();
         isPlaying = playing;
+        sync();
+    }
+
+    private void sync() {
         this.setChanged();
-        if (level != null) {
+        if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
     }
@@ -107,6 +116,7 @@ public class BoomboxBlockEntity extends BlockEntity {
             tag.put("Cassette", cassette.save(registries));
         }
         tag.putBoolean("IsPlaying", isPlaying);
+        tag.putUUID("PlaybackId", playbackId);
         tag.putInt("SoundTimer", soundTimer);
     }
 
@@ -118,8 +128,9 @@ public class BoomboxBlockEntity extends BlockEntity {
         } else {
             this.cassette = ItemStack.EMPTY;
         }
-        this.isPlaying = tag.getBoolean("IsPlaying");
-        this.soundTimer = tag.getInt("SoundTimer");
+        this.isPlaying = !cassette.isEmpty() && tag.getBoolean("IsPlaying");
+        this.soundTimer = cassette.isEmpty() || isPlaying ? 0 : Math.max(0, tag.getInt("SoundTimer"));
+        if (tag.hasUUID("PlaybackId")) playbackId = tag.getUUID("PlaybackId");
     }
 
     @Override

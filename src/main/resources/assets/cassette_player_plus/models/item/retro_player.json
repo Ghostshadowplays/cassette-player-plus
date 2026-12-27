@@ -1,6 +1,4 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "cassette_player_plus:item/retro_player"
-  }
+  "parent": "cassette_player_plus:item/player_shell",
+  "textures": {"skin": "cassette_player_plus:item/retro_player", "particle": "#skin"}
 }

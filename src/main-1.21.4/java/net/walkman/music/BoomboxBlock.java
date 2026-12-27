@@ -32,10 +32,15 @@ public class BoomboxBlock extends Block implements EntityBlock {
     public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 
     private static final VoxelShape SHAPE_NORTH = Shapes.or(
-            Block.box(3, 0, 6, 13, 4, 9),    // Main body
-            Block.box(12, 4, 7, 13, 5, 8),  // Right knob
-            Block.box(3, 4, 7, 4, 5, 8),    // Left knob
-            Block.box(3, 5, 7, 13, 6, 8)    // Handle
+            Block.box(0.5, 0.5, 6, 15.5, 7.5, 10),    // Chassis
+            Block.box(1, 1, 5.25, 15, 7.5, 6),        // Speakers and deck
+            Block.box(1.25, 0, 6.375, 3.75, 0.5, 9.625),
+            Block.box(12.25, 0, 6.375, 14.75, 0.5, 9.625),
+            Block.box(3.375, 7.5, 6.625, 12.625, 8.25, 8.125), // Controls
+            Block.box(2, 7.5, 7.375, 3, 10, 8.375),   // Handle supports
+            Block.box(13, 7.5, 7.375, 14, 10, 8.375),
+            Block.box(2, 10, 7.375, 14, 11, 8.375),
+            Block.box(4.5, 9.875, 7.25, 11.5, 11.125, 8.5) // Grip
     );
 
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);

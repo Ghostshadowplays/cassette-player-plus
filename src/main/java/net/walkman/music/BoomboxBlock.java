@@ -5,8 +5,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -17,7 +15,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.Containers;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
-import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
@@ -32,10 +29,15 @@ public class BoomboxBlock extends Block implements EntityBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 
     private static final VoxelShape SHAPE_NORTH = Shapes.or(
-            Block.box(3, 0, 6, 13, 4, 9),    // Main body
-            Block.box(12, 4, 7, 13, 5, 8),  // Right knob
-            Block.box(3, 4, 7, 4, 5, 8),    // Left knob
-            Block.box(3, 5, 7, 13, 6, 8)    // Handle
+            Block.box(0.5, 0.5, 6, 15.5, 7.5, 10),    // Chassis
+            Block.box(1, 1, 5.25, 15, 7.5, 6),        // Speakers and deck
+            Block.box(1.25, 0, 6.375, 3.75, 0.5, 9.625),
+            Block.box(12.25, 0, 6.375, 14.75, 0.5, 9.625),
+            Block.box(3.375, 7.5, 6.625, 12.625, 8.25, 8.125), // Controls
+            Block.box(2, 7.5, 7.375, 3, 10, 8.375),   // Handle supports
+            Block.box(13, 7.5, 7.375, 14, 10, 8.375),
+            Block.box(2, 10, 7.375, 14, 11, 8.375),
+            Block.box(4.5, 9.875, 7.25, 11.5, 11.125, 8.5) // Grip
     );
 
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
@@ -100,87 +102,67 @@ public class BoomboxBlock extends Block implements EntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        BlockEntity be = level.getBlockEntity(pos);
-        if (be instanceof BoomboxBlockEntity boombox) {
-            // SNEAK + RIGHT CLICK
-            if (player.isSecondaryUseActive()) {
-                ItemStack cassetteInBoombox = boombox.getCassette();
-                if (!cassetteInBoombox.isEmpty()) {
-                    // EJECT CASSETTE
-                    if (!level.isClientSide) {
-                        player.getInventory().placeItemBackInInventory(cassetteInBoombox);
-                        boombox.setCassette(ItemStack.EMPTY);
-                        boombox.setPlaying(false);
-                        boombox.startSoundTimer(0);
-                        player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.walkman.cassette_ejected").withStyle(net.minecraft.ChatFormatting.YELLOW), true);
-                    } else {
-                        net.walkman.walkman.CassettePlayerSoundHandler.stopMusic("boombox-" + pos.getX() + "_" + pos.getY() + "_" + pos.getZ());
-                    }
-                    return InteractionResult.sidedSuccess(level.isClientSide);
+        if (!(level.getBlockEntity(pos) instanceof BoomboxBlockEntity box)) return InteractionResult.PASS;
+        ItemStack loaded = box.getCassette();
+        if (player.isSecondaryUseActive()) {
+            if (!level.isClientSide) {
+                if (!loaded.isEmpty() && !box.isPlaying()) {
+                    box.setPlaying(false);
+                    box.setCassette(ItemStack.EMPTY);
+                    player.getInventory().placeItemBackInInventory(loaded);
+                    hint(player, "cassette_ejected");
                 } else {
-                    // PICKUP MECHANIC: Sneak + Right Click when empty
-                    if (!level.isClientSide) {
-                        ItemStack boomboxStack = new ItemStack(this);
-                        
-                        // Save BE data to the item stack
-                        CompoundTag beData = boombox.saveWithFullMetadata(level.registryAccess());
-                        boomboxStack.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA, net.minecraft.world.item.component.CustomData.of(beData));
-                        
-                        level.playSound(null, pos, net.minecraft.sounds.SoundEvents.ITEM_PICKUP, net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 1.0f);
-                        level.sendBlockUpdated(pos, state, state, 3);
-
-                        if (!player.getInventory().add(boomboxStack)) {
-                            player.drop(boomboxStack, false);
-                        }
-                        
-                        boombox.setCassette(ItemStack.EMPTY);
-                        level.removeBlock(pos, false);
-                    } else {
-                        net.walkman.walkman.CassettePlayerSoundHandler.stopMusic("boombox-" + pos.getX() + "_" + pos.getY() + "_" + pos.getZ());
+                    ItemStack carried = new ItemStack(this);
+                    if (!loaded.isEmpty()) {
+                        CompoundTag data = box.saveWithFullMetadata(level.registryAccess());
+                        carried.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA,
+                                net.minecraft.world.item.component.CustomData.of(data));
+                        // The carried block owns the tape. Do not also drop it in onRemove.
+                        box.setCassette(ItemStack.EMPTY);
+                        hint(player, "carry");
                     }
-                    return InteractionResult.sidedSuccess(level.isClientSide);
+                    level.removeBlock(pos, false);
+                    if (player.getMainHandItem().isEmpty()) {
+                        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, carried);
+                    } else {
+                        player.getInventory().placeItemBackInInventory(carried);
+                    }
+                    level.playSound(null, pos, net.minecraft.sounds.SoundEvents.ITEM_PICKUP,
+                            net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
                 }
             }
-
-            // NORMAL RIGHT CLICK (no sneak)
-            ItemStack inHand = player.getItemInHand(InteractionHand.MAIN_HAND);
-            ItemStack cassetteInBoombox = boombox.getCassette();
-
-            if (cassetteInBoombox.isEmpty()) {
-                if (inHand.is(Music.CASSETTE.get())) {
-                    if (!level.isClientSide) {
-                        String trackName = inHand.getHoverName().getString();
-                        boombox.setCassette(inHand.copy());
-                        inHand.shrink(1);
-                        level.playSound(null, pos, Music.CASSETTE_TAPE_SOUND_EFFECT.get(), net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 1.0f);
-                        // Ensure it's not playing music while timer is running
-                        boombox.setPlaying(false);
-                        // Delay playing by setting a timer (approx 160 ticks for the sound effect which is 8 seconds)
-                        boombox.startSoundTimer(160);
-                        player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.walkman.cassette_inserted", trackName).withStyle(net.minecraft.ChatFormatting.GREEN), true);
-                    }
-                    return InteractionResult.sidedSuccess(level.isClientSide);
-                }
-            } else {
-                // Toggle Play / Pause on normal right-click
-                if (!level.isClientSide) {
-                    boolean newPlaying = !boombox.isPlaying();
-                    boombox.setPlaying(newPlaying);
-                    if (newPlaying) {
-                        player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.walkman.playing").withStyle(net.minecraft.ChatFormatting.GREEN), true);
-                    } else {
-                        player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.walkman.paused").withStyle(net.minecraft.ChatFormatting.YELLOW), true);
-                    }
-                }
-                return InteractionResult.sidedSuccess(level.isClientSide);
-            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        return InteractionResult.PASS;
+
+        if (!loaded.isEmpty()) {
+            if (!level.isClientSide) {
+                box.setPlaying(!box.isPlaying());
+                hint(player, box.isPlaying() ? "playing" : "paused");
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        ItemStack tape = player.getMainHandItem();
+        if (!tape.is(Music.CASSETTE.get())) tape = player.getOffhandItem();
+        if (!tape.is(Music.CASSETTE.get())) return InteractionResult.PASS;
+        if (!level.isClientSide) {
+            box.setCassette(tape.split(1));
+            box.setPlaying(false);
+            box.startSoundTimer(160);
+            level.playSound(null, pos, Music.CASSETTE_TAPE_SOUND_EFFECT.get(), net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
+            hint(player, "cassette_inserted", box.getCassette().getHoverName());
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    private static void hint(Player player, String key, Object... args) {
+        player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.walkman." + key, args), true);
     }
 
     @Override
     public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext context, java.util.List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
-        tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.walkman.controls_hint").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        for (String key : new String[]{"controls_hint", "boombox_carry", "boombox_eject", "boombox_shoulder"}) {
+            tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.walkman." + key).withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
         super.appendHoverText(stack, context, tooltip, flag);
     }
 

@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "cassette_player_plus:tape_duplicator",
+    "cassette_player_plus:boombox"
+  ]
+}

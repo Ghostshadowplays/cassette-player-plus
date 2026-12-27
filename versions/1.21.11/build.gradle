@@ -1,0 +1,70 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.139'
+}
+
+def shared = file('../../src/main')
+def metadata = new Properties()
+file('../../gradle.properties').withInputStream { metadata.load(it) }
+metadata = metadata.findAll { key, value -> key.startsWith('mod_') }
+metadata.putAll([minecraft_version_range: minecraft_version_range, neo_version_range: neo_version_range,
+                 loader_version_range: loader_version_range])
+
+version = metadata.mod_version
+group = metadata.mod_group_id
+base.archivesName = "${metadata.mod_id}-mc${minecraft_version}"
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = project.neo_version
+    runs {
+        client { client() }
+        server { server(); programArgument '--nogui' }
+    }
+    mods {
+        "${metadata.mod_id}" { sourceSet(sourceSets.main) }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.addAll(['-Xmaxerrs', '500'])
+}
+
+// Port the mechanical API renames when compiling the common source. Classes with
+// different lifecycle or rendering contracts live in this version's source tree.
+def overrides = fileTree('src/main/java').matching { include '**/*.java' }
+def local = file('src/main/java').toPath()
+def sharedJava = tasks.register('sharedJava', Sync) {
+    inputs.files(overrides)
+    from(new File(shared, 'java')) {
+        exclude overrides.files.collect { local.relativize(it.toPath()).toString().replace('\\', '/') }
+    }
+    into(layout.buildDirectory.dir('generated/sources/sharedJava'))
+    filteringCharset = 'UTF-8'
+    filter { String line ->
+        line.replace('ResourceLocation', 'Identifier')
+            .replace('BuiltInRegistries.ITEM.get(', 'BuiltInRegistries.ITEM.getValue(')
+            .replace('.getLocation()', '.location()')
+            .replace('.isClientSide)', '.isClientSide())')
+            .replace('.getCompound(', '.getCompoundOrEmpty(')
+            .replace('entry.getAsString()', 'entry.asString().orElse("")')
+            .replaceAll(/\.getBoolean\(("[^"]+")\)/, '.getBooleanOr($1, false)')
+            .replaceAll(/\.getInt\(("[^"]+")\)/, '.getIntOr($1, 0)')
+            .replaceAll(/\.getFloat\(("[^"]+")\)/, '.getFloatOr($1, 1f)')
+            .replaceAll(/\.getByte\(("[^"]+")\)/, '.getByteOr($1, (byte) 0)')
+            .replaceAll(/\.getString\(("[^"]+"|i)\)/, '.getStringOr($1, "")')
+    }
+}
+
+sourceSets.main.java.srcDir sharedJava
+processResources {
+    inputs.properties(metadata)
+    from(new File(shared, 'templates')) { expand(metadata) }
+    from(new File(shared, 'resources')) {
+        exclude 'data/music/**', 'assets/music/**', 'assets/cassette_player_plus/textures/modernset/**'
+        filesMatching('data/cassette_player_plus/recipe/*.json') {
+            filter { String line -> line.replaceAll(/\{\s*"item"\s*:\s*("[^"]+")\s*\}/, '$1') }
+        }
+    }
+}

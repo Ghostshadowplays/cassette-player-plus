@@ -1,0 +1,13 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "cassette_player_plus:appearance",
+    "fallback": { "type": "minecraft:model", "model": "cassette_player_plus:item/cassette" },
+    "entries": [
+      { "threshold": 1, "model": { "type": "minecraft:model", "model": "cassette_player_plus:item/cassette2" } },
+      { "threshold": 2, "model": { "type": "minecraft:model", "model": "cassette_player_plus:item/cassette3" } },
+      { "threshold": 3, "model": { "type": "minecraft:model", "model": "cassette_player_plus:item/cassette4" } },
+      { "threshold": 4, "model": { "type": "minecraft:model", "model": "cassette_player_plus:item/retro_cassette" } }
+    ]
+  }
+}

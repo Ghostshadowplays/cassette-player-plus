@@ -1,13 +1,10 @@
 package net.walkman.walkman;
 
 import net.minecraft.client.Minecraft;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import java.io.*;
 import java.util.Properties;
 
-@OnlyIn(Dist.CLIENT)
 public class WalkmanConfig {
     private static VisualSet currentSet = VisualSet.MODERN;
 

@@ -67,6 +67,12 @@ public class Music {
     public static final DeferredItem<BlockItem> BOOMBOX_ITEM =
             ITEMS.registerSimpleBlockItem("boombox", BOOMBOX);
 
+    public static final DeferredBlock<TapeDuplicatorBlock> TAPE_DUPLICATOR =
+            BLOCKS.register("tape_duplicator", () ->
+                    new TapeDuplicatorBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion()));
+    public static final DeferredItem<BlockItem> TAPE_DUPLICATOR_ITEM =
+            ITEMS.registerSimpleBlockItem("tape_duplicator", TAPE_DUPLICATOR);
+
     public static final DeferredItem<Item> BLANK_CASSETTE =
             ITEMS.register("blank_cassette",
                     () -> new net.walkman.cassette.BlankCassetteItem(new Item.Properties().stacksTo(16)));
@@ -89,6 +95,7 @@ public class Music {
                     .icon(() -> CASSETTE_PLAYER.get().getDefaultInstance())
                     .displayItems((parameters, output) -> {
                         output.accept(BOOMBOX_ITEM.get());
+                        output.accept(TAPE_DUPLICATOR_ITEM.get());
                         output.accept(CASSETTE_PLAYER.get());
                         output.accept(CASSETTE_CASE.get());
                         output.accept(BLANK_CASSETTE.get());

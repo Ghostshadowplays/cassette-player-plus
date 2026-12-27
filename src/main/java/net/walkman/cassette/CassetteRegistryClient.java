@@ -6,23 +6,10 @@ import net.minecraft.resources.ResourceLocation;
 
 public class CassetteRegistryClient {
     public static ResourceLocation getSoundLocation(ResourceLocation songId) {
-        try {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc.level != null) {
-                var songRegistry = mc.level.registryAccess().registryOrThrow(Registries.JUKEBOX_SONG);
-                var song = songRegistry.get(songId);
-                if (song != null) {
-                    try {
-                        return song.soundEvent().value().getLocation();
-                    } catch (Throwable t) {
-                        try {
-                            java.lang.reflect.Method locationMethod = song.soundEvent().value().getClass().getMethod("location");
-                            return (ResourceLocation) locationMethod.invoke(song.soundEvent().value());
-                        } catch (Throwable t2) {}
-                    }
-                }
-            }
-        } catch (Throwable t) {}
-        return null;
+        var level = Minecraft.getInstance().level;
+        if (level == null || songId == null) return null;
+        return level.registryAccess().lookupOrThrow(Registries.JUKEBOX_SONG)
+                .get(net.minecraft.resources.ResourceKey.create(Registries.JUKEBOX_SONG, songId))
+                .map(song -> song.value().soundEvent().value().getLocation()).orElse(null);
     }
 }

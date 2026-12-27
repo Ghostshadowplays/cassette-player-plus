@@ -1,142 +1,126 @@
 package net.walkman.walkman;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.ItemStack;
-import net.walkman.music.Music;
+import net.minecraft.world.inventory.ClickType;
 
 public class CassettePlayerScreen extends AbstractContainerScreen<CassettePlayerMenu> {
-    private static final ResourceLocation GUI_TEXTURE = 
-            ResourceLocation.withDefaultNamespace("textures/gui/container/hopper.png");
-
-    private static final ResourceLocation CASSETTE_PLAYER_LOGO_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(Music.MODID, "textures/gui/retro_player.png");
-
-    private VolumeSlider volumeSlider;
-    private Button repeatButton;
+    private static final ResourceLocation INVENTORY =
+            ResourceLocation.withDefaultNamespace("textures/gui/container/shulker_box.png");
+    private VolumeSlider volume;
+    private Button previous, play, stop, next, eject;
 
     public CassettePlayerScreen(CassettePlayerMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
-        this.imageWidth = 176;
-        this.imageHeight = 133;
-        this.titleLabelY = 6;
-        this.inventoryLabelY = 40;
     }
 
     @Override
     protected void init() {
         super.init();
-        
-        float currentVolume = this.menu.getVolume();
+        volume = addRenderableWidget(new VolumeSlider());
+        addRenderableWidget(Button.builder(repeatText(), button -> {
+            menu.setRepeat(!menu.isRepeat());
+            CassettePlayerSoundHandler.setRepeat(minecraft.player.getUUID(), menu.isRepeat());
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 101);
+            button.setMessage(repeatText());
+        }).bounds(leftPos + 100, topPos + 22, 69, 17).build());
 
-
-        // Volume Slider - moved higher to avoid overlapping inventory (which starts at y=51)
-        this.volumeSlider = new VolumeSlider(this.leftPos + 38, this.topPos + 6, 100, 14, (double)currentVolume);
-        this.addRenderableWidget(this.volumeSlider);
-
-
-        // Previous Button
-        this.addRenderableWidget(Button.builder(Component.literal("⏮"), b -> {
-            CassettePlayerSoundHandler.previousTrack(this.minecraft.player.getUUID());
-        }).bounds(this.leftPos + 10, this.topPos + 20, 22, 20).build());
-
-        // Play Button
-        this.addRenderableWidget(Button.builder(Component.literal("▶"), b -> {
-            ItemStack cassette = this.menu.getSlot(0).getItem();
-            if (!cassette.isEmpty()) {
-                float vol = this.volumeSlider.getValue();
-                CassettePlayerSoundHandler.playMusic(this.minecraft.player.getUUID(), cassette, vol);
-            }
-        }).bounds(this.leftPos + 34, this.topPos + 20, 22, 20).build());
-
-        // Stop Button
-        this.addRenderableWidget(Button.builder(Component.literal("■"), b -> {
-            CassettePlayerSoundHandler.stopMusic(this.minecraft.player.getUUID());
-        }).bounds(this.leftPos + 120, this.topPos + 20, 22, 20).build());
-
-        // Next Button
-        this.addRenderableWidget(Button.builder(Component.literal("⏭"), b -> {
-            CassettePlayerSoundHandler.skipTrack(this.minecraft.player.getUUID());
-        }).bounds(this.leftPos + 144, this.topPos + 20, 22, 20).build());
-        
-        // Repeat Button
-        this.repeatButton = Button.builder(Component.literal(this.menu.isRepeat() ? "🔁" : "➡"), b -> {
-            boolean nextRepeat = !this.menu.isRepeat();
-            this.menu.setRepeat(nextRepeat);
-            CassettePlayerSoundHandler.setRepeat(this.minecraft.player.getUUID(), nextRepeat);
-            this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, 101);
-            updateRepeatButtonText();
-        }).bounds(this.leftPos + 58, this.topPos + 23, 14, 14).build();
-        this.addRenderableWidget(this.repeatButton);
+        previous = transport(7, "<<", "prev", b -> CassettePlayerSoundHandler.previousTrack(minecraft.player.getUUID()));
+        play = transport(29, "▶", "play", b -> {
+            var tape = menu.getSlot(0).getItem();
+            if (!tape.isEmpty()) CassettePlayerSoundHandler.playMusic(minecraft.player.getUUID(), tape, (float)volume.value());
+        });
+        stop = transport(51, "■", "stop", b -> CassettePlayerSoundHandler.stopMusic(minecraft.player.getUUID()));
+        next = transport(103, ">>", "next", b -> CassettePlayerSoundHandler.skipTrack(minecraft.player.getUUID()));
+        eject = addRenderableWidget(Button.builder(Component.translatable("gui.walkman.eject_button"), b -> ejectTape())
+                .bounds(leftPos + 125, topPos + 46, 44, 20)
+                .tooltip(Tooltip.create(Component.translatable("gui.walkman.eject", KeyBindings.EJECT.getTranslatedKeyMessage())))
+                .build());
     }
 
-    private void updateRepeatButtonText() {
-        if (this.repeatButton != null) {
-            this.repeatButton.setMessage(Component.literal(this.menu.isRepeat() ? "🔁" : "➡"));
+    private Button transport(int x, String symbol, String action, Button.OnPress press) {
+        return addRenderableWidget(Button.builder(Component.literal(symbol), press)
+                .bounds(leftPos + x, topPos + 46, 21, 20)
+                .tooltip(Tooltip.create(Component.translatable("gui.walkman." + action))).build());
+    }
+
+    private Component repeatText() {
+        return Component.translatable("gui.walkman.repeat", menu.isRepeat() ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF);
+    }
+
+    private void ejectTape() {
+        if (!menu.getSlot(0).hasItem() || !menu.getCarried().isEmpty()) return;
+        minecraft.gameMode.handleInventoryMouseClick(menu.containerId, 0, 0, ClickType.QUICK_MOVE, minecraft.player);
+        if (!menu.getSlot(0).hasItem()) CassettePlayerSoundHandler.stopMusic(minecraft.player.getUUID());
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int modifiers) {
+        if (KeyBindings.EJECT.matches(key, scan)) {
+            ejectTape();
+            return true;
         }
+        return super.keyPressed(key, scan, modifiers);
     }
 
     private class VolumeSlider extends AbstractSliderButton {
-        public VolumeSlider(int x, int y, int width, int height, double pValue) {
-            super(x, y, width, height, Component.empty(), pValue);
+        VolumeSlider() {
+            super(CassettePlayerScreen.this.leftPos + 7, CassettePlayerScreen.this.topPos + 22,
+                    90, 17, Component.empty(), CassettePlayerScreen.this.menu.getVolume());
             updateMessage();
         }
 
+        double value() { return value; }
+
         @Override
         protected void updateMessage() {
-            setMessage(Component.literal("Vol: " + (int)(this.value * 100) + "%"));
+            setMessage(Component.translatable("gui.walkman.volume", Math.round(value * 100)));
         }
 
         @Override
         protected void applyValue() {
-            float vol = (float)this.value;
-            CassettePlayerSoundHandler.setVolume(minecraft.player.getUUID(), vol);
-
-            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, (int)(vol * 100));
-        }
-
-        public float getValue() {
-            return (float)this.value;
+            CassettePlayerSoundHandler.setVolume(minecraft.player.getUUID(), (float)value);
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, (int)Math.round(value * 100));
         }
     }
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        // Do not render title or inventory label
+        var tape = menu.getSlot(0).getItem();
+        Component text = tape.isEmpty() ? Component.translatable("gui.walkman.empty") : tape.getHoverName();
+        graphics.drawString(font, font.plainSubstrByWidth(text.getString(), 152), 11, 8, 0xff8cf5df, false);
     }
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTicks, int mouseX, int mouseY) {
-        int x = (this.width - this.imageWidth) / 2;
-        int y = (this.height - this.imageHeight) / 2;
-        
-        int bgColor = 0xFFC6C6C6;
-        // Draw the background fill FIRST
-        graphics.fill(x + 5, y + 5, x + 171, y + 130, bgColor);
-
-        // Then draw the texture over it
-        graphics.blit(GUI_TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight);
-
-        // Cover up the 4 extra slots of the hopper texture (they are at x+44, x+62, x+98, x+116)
-        // Leaving only the slot at x+80 (the center one)
-        graphics.fill(x + 44, y + 20, x + 44 + 18, y + 20 + 18, bgColor); // Slot 1
-        graphics.fill(x + 62, y + 20, x + 62 + 18, y + 20 + 18, bgColor); // Slot 2
-        graphics.fill(x + 98, y + 20, x + 98 + 18, y + 20 + 18, bgColor); // Slot 4
-        graphics.fill(x + 116, y + 20, x + 116 + 18, y + 20 + 18, bgColor); // Slot 5
-
-        // Redraw the cassette slot (center one) to ensure it's visible. 
-        graphics.blit(GUI_TEXTURE, x + 79, y + 20, 79, 19, 18, 18);
+        int x = leftPos, y = topPos;
+        graphics.blit(INVENTORY, x, y + 77, 0, 77, imageWidth, imageHeight - 77);
+        graphics.fill(x, y, x + 176, y + 77, 0xff11141f);
+        graphics.fill(x + 1, y + 1, x + 175, y + 76, 0xff3a4356);
+        graphics.fill(x + 7, y + 5, x + 169, y + 18, 0xff132632);
+        graphics.fill(x + 77, y + 45, x + 99, y + 67, 0xffb6ccd2);
+        graphics.fill(x + 78, y + 46, x + 98, y + 66, 0xff141925);
+        int[] bands = {0xff20ccce, 0xff63dba5, 0xffffd454, 0xffff8735, 0xffef4256};
+        for (int i = 0; i < bands.length; i++) {
+            graphics.fill(x + 8 + i * 32, y + 71, x + 40 + i * 32, y + 74, bands[i]);
+        }
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
-        this.renderBackground(graphics, mouseX, mouseY, partialTicks);
+        boolean loaded = menu.getSlot(0).hasItem();
+        play.active = loaded;
+        eject.active = loaded && menu.getCarried().isEmpty();
+        stop.active = CassettePlayerSoundHandler.isPlaying(minecraft.player.getUUID());
+        previous.active = next.active = loaded && stop.active;
         super.render(graphics, mouseX, mouseY, partialTicks);
-        this.renderTooltip(graphics, mouseX, mouseY);
+        renderTooltip(graphics, mouseX, mouseY);
     }
 }

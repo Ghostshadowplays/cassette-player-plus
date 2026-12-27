@@ -47,6 +47,7 @@ public class CassetteRecipe extends CustomRecipe {
 
         int count = 0;
         int cassetteCount = 0;
+        boolean hasBlank = false;
         ItemStack disc = ItemStack.EMPTY;
 
         for (int i = 0; i < input.size(); i++) {
@@ -56,6 +57,7 @@ public class CassetteRecipe extends CustomRecipe {
 
             if (isTape(stack)) {
                 if (isMixTape(stack)) return false; // Don't allow mix tapes as input for further mix tapes
+                hasBlank |= stack.is(Music.BLANK_CASSETTE.get());
                 cassetteCount++;
             } else if (isMusicDisc(stack)) {
                 if (!disc.isEmpty()) return false;
@@ -71,7 +73,7 @@ public class CassetteRecipe extends CustomRecipe {
         }
 
         // 2. New recipe: 2-5 cassettes -> Mix Tape
-        if (cassetteCount >= 2 && cassetteCount <= 5 && disc.isEmpty() && count == cassetteCount) {
+        if (!hasBlank && cassetteCount >= 2 && cassetteCount <= 5 && disc.isEmpty() && count == cassetteCount) {
             return true;
         }
 
@@ -132,56 +134,12 @@ public class CassetteRecipe extends CustomRecipe {
                     }
                     
                     if (playableComponent != null) {
-                        try {
-                            Object holder = playableComponent.song();
-                            ResourceLocation songId = null;
-                            // Use reflection to get Song ID, same as in CassetteRegistry
-                            try {
-                                java.lang.reflect.Method unwrapKeyMethod = holder.getClass().getMethod("unwrapKey");
-                                java.util.Optional<?> optionalKey = (java.util.Optional<?>) unwrapKeyMethod.invoke(holder);
-                                if (optionalKey.isPresent()) {
-                                    Object keyObj = optionalKey.get();
-                                    java.lang.reflect.Method locationMethod = keyObj.getClass().getMethod("location");
-                                    songId = (ResourceLocation) locationMethod.invoke(keyObj);
-                                }
-                            } catch (Exception ignored) {
-                                try {
-                                    java.lang.reflect.Method keyMethod = holder.getClass().getMethod("key");
-                                    Object keyObj = keyMethod.invoke(holder);
-                                    java.lang.reflect.Method locationMethod = keyObj.getClass().getMethod("location");
-                                    songId = (ResourceLocation) locationMethod.invoke(keyObj);
-                                } catch (Exception ignored2) {
-                                    try {
-                                        java.lang.reflect.Method unwrapMethod = holder.getClass().getMethod("unwrap");
-                                        com.mojang.datafixers.util.Either<?, ?> either = (com.mojang.datafixers.util.Either<?, ?>) unwrapMethod.invoke(holder);
-                                        java.util.Optional<?> left = (java.util.Optional<?>) either.left();
-                                        if (left.isPresent()) {
-                                            Object keyObj = left.get();
-                                            java.lang.reflect.Method locationMethod = keyObj.getClass().getMethod("location");
-                                            songId = (ResourceLocation) locationMethod.invoke(keyObj);
-                                        }
-                                    } catch (Exception ignored3) {}
-                                }
-                            }
-                            
-                            if (songId != null) {
-                                trackTag.putString("song", songId.toString());
-                                // Try to resolve actual sound ID using registries provided in assemble
-                                try {
-                                    var songRegistry = registries.lookupOrThrow(Registries.JUKEBOX_SONG);
-                                    var songHolder = songRegistry.get(ResourceKey.create(Registries.JUKEBOX_SONG, songId));
-                                    if (songHolder.isPresent()) {
-                                        var song = songHolder.get().value();
-                                        ResourceLocation soundId = song.soundEvent().value().getLocation();
-                                        if (soundId != null) {
-                                            trackTag.putString("sound", soundId.toString());
-                                        }
-                                    }
-                                } catch (Exception e) {}
-                            }
-                        } catch (Exception ignored) {}
+                        playableComponent.song().unwrap(registries).ifPresent(holder -> {
+                            holder.unwrapKey().ifPresent(key -> trackTag.putString("song", key.location().toString()));
+                            trackTag.putString("sound", holder.value().soundEvent().value().getLocation().toString());
+                        });
                     }
-                    
+
                     tracks.add(trackTag);
                     
                     if (names.size() < 3) {
@@ -285,7 +243,7 @@ public class CassetteRecipe extends CustomRecipe {
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<CassetteRecipe> getSerializer() {
         return SERIALIZER;
     }
 }

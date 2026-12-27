@@ -24,7 +24,7 @@ public class KeyBindings {
             "key.walkman.play_pause",
             KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_UNKNOWN,
+            GLFW.GLFW_KEY_K,
             "key.categories.walkman"
     );
 
@@ -32,15 +32,15 @@ public class KeyBindings {
             "key.walkman.stop",
             KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_UNKNOWN,
+            GLFW.GLFW_KEY_BACKSPACE,
             "key.categories.walkman"
     );
 
     public static final KeyMapping EJECT = new KeyMapping(
             "key.walkman.eject",
-            KeyConflictContext.IN_GAME,
+            KeyConflictContext.GUI,
             InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_UNKNOWN,
+            GLFW.GLFW_KEY_DELETE,
             "key.categories.walkman"
     );
 

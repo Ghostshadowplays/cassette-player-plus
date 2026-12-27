@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "cassette_player_plus:item/tape_duplicator"
+  }
+}
